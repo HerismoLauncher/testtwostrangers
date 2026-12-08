@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Dos Extraños</title>
+<style>
+:root{--bg:#f4f1fb;--ink:#1d1633;--soft:#6a6185;--card:#fff;--line:#ddd6ef;--me:#6d4bff;--red:#d6402c;--ok:#16946f}
+@media (prefers-color-scheme:dark){:root{--bg:#120d24;--ink:#f4efff;--soft:#a89ec6;--card:#1c1538;--line:#34295e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;background:var(--me);color:#fff}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}button.red{background:var(--red)}button.ok{background:var(--ok)}
+input,textarea{font:inherit;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:120px}
+.wrap{max-width:900px;margin:0 auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}h1{margin:0;font-size:1.4rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{display:block;font-size:1.8rem}.stat span{color:var(--soft);font-size:.85rem}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.tabs button[aria-pressed=true]{background:var(--me);color:#fff}
+.card{margin-bottom:12px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.meta{color:var(--soft);font-size:.85rem}.log{margin:10px 0;padding:10px;border-radius:10px;background:var(--bg);max-height:200px;overflow:auto;font-size:.9rem}
+.log p{margin:2px 0}.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;background:var(--line)}
+.hide{display:none}#login{max-width:340px;margin:18vh auto;text-align:center}#login input{margin:12px 0}#err{color:var(--red);min-height:1.4em}
+</style>
+</head>
+<body>
+<div id="login" class="card"><h1>Admin</h1><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password"><button id="go">Entrar</button><div id="err"></div></div>
+<div id="app" class="wrap hide">
+  <header><h1>Panel de moderación</h1><button class="sec" id="out">Salir</button></header>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+async function call(path,method,body){
+  const r=await fetch('/api/admin/'+path,{method:method||'GET',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Admin':'1'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Error'),{status:r.status});return j;
+}
+const el=(tag,props,...kids)=>{const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e};
+const fmt=t=>new Date(t).toLocaleString();
+let tab='reports',timer=null;
+const TABS={reports:'Reportes',bans:'Suspendidos',filter:'Filtros',announce:'Anuncio'};
+$('go').onclick=login;$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
+async function login(){try{await call('login','POST',{password:$('pw').value});$('pw').value='';start()}catch(e){$('err').textContent=e.message}}
+$('out').onclick=async()=>{await call('logout','POST').catch(()=>{});location.reload()};
+async function start(){
+  try{await call('stats')}catch(e){$('login').classList.remove('hide');$('app').classList.add('hide');$('err').textContent=e.status===503?e.message:'';return}
+  $('login').classList.add('hide');$('app').classList.remove('hide');
+  $('tabs').replaceChildren(...Object.keys(TABS).map(k=>{const b=el('button',{textContent:TABS[k],className:'sec'});b.setAttribute('aria-pressed',k===tab);b.onclick=()=>{tab=k;start()};return b}));
+  render();clearInterval(timer);timer=setInterval(()=>{if(tab==='reports'||tab==='bans')render();stats()},5000);
+}
+async function stats(){
+  const s=await call('stats').catch(()=>null);if(!s)return;
+  const items=[['online','Conectados'],['waiting','Esperando'],['chats','Chats activos'],['openReports','Reportes abiertos'],['bans','Suspendidos']];
+  $('stats').replaceChildren(...items.map(([k,l])=>el('div',{className:'stat'},el('b',{textContent:s[k]}),el('span',{textContent:l}))));
+}
+async function render(){
+  stats();const v=$('view');
+  if(tab==='reports'){
+    const rs=await call('reports');
+    v.replaceChildren(...(rs.length?rs.map(r=>{
+      const log=el('div',{className:'log'});
+      r.log.forEach(l=>log.append(el('p',{},el('b',{textContent:l.who+': '}),document.createTextNode(l.text))));
+      if(!r.log.length)log.textContent='(sin mensajes)';
+      const c=el('div',{className:'card'},el('div',{},el('b',{textContent:'#'+r.id+' · '+r.reason+' '}),el('span',{className:'tag',textContent:r.status})),
+        el('div',{className:'meta',textContent:fmt(r.at)+' · usuario '+r.reported+' · país '+(r.country||'?')}),log);
+      if(r.status==='open'||r.status==='banned'){
+        const row=el('div',{className:'row'});
+        [['Suspender 1 h',60],['24 h',1440],['7 días',10080],['Permanente',0]].forEach(([t,m])=>{const b=el('button',{textContent:t,className:'red'});b.onclick=async()=>{await call('reports/'+r.id+'/ban','POST',{minutes:m,reason:r.reason});render()};row.append(b)});
+        if(r.status==='open'){
+          const a=el('button',{textContent:'Resuelto',className:'ok'});a.onclick=async()=>{await call('reports/'+r.id+'/resolve','POST');render()};
+          const d=el('button',{textContent:'Descartar',className:'sec'});d.onclick=async()=>{await call('reports/'+r.id+'/dismiss','POST');render()};
+          row.append(a,d);
+        }
+        c.append(row);
+      }
+      return c;
+    }):[el('p',{className:'meta',textContent:'No hay reportes.'})]));
+  }else if(tab==='bans'){
+    const bs=await call('bans');
+    v.replaceChildren(...(bs.length?bs.map(b=>{
+      const x=el('button',{textContent:'Quitar',className:'sec'});x.onclick=async()=>{await call('unban','POST',{id:b.id});render()};
+      return el('div',{className:'card'},el('b',{textContent:'Usuario '+b.id}),el('div',{className:'meta',textContent:(b.until?'Hasta '+fmt(b.until):'Permanente')+' · '+(b.reason||'sin motivo')}),el('div',{className:'row'},x));
+    }):[el('p',{className:'meta',textContent:'No hay usuarios suspendidos.'})]));
+  }else if(tab==='filter'){
+    const s=await call('settings');
+    const ta=el('textarea',{value:s.words.join('\n'),placeholder:'Una palabra o frase por línea'});
+    const cb=el('input',{type:'checkbox',checked:s.blockLinks});cb.style.width='auto';
+    const save=el('button',{textContent:'Guardar'});save.onclick=async()=>{await call('settings','POST',{words:ta.value.split('\n'),blockLinks:cb.checked});save.textContent='Guardado ✓';setTimeout(()=>save.textContent='Guardar',1500)};
+    v.replaceChildren(el('div',{className:'card'},el('p',{className:'meta',textContent:'Los mensajes con estas palabras no se entregan. Coincide con palabras completas, sin importar mayúsculas ni acentos.'}),ta,el('p',{},cb,document.createTextNode(' Bloquear enlaces y dominios')),save));
+  }else{
+    const ta=el('textarea',{maxLength:200,placeholder:'Mensaje para todos los conectados (máx. 200 caracteres)'});
+    const b=el('button',{textContent:'Enviar a todos'});b.onclick=async()=>{if(!ta.value.trim())return;await call('announce','POST',{text:ta.value});ta.value='';b.textContent='Enviado ✓';setTimeout(()=>b.textContent='Enviar a todos',1500)};
+    v.replaceChildren(el('div',{className:'card'},ta,el('div',{className:'row'},b)));
+  }
+}
+start();
+</script>
+</body>
+</html>

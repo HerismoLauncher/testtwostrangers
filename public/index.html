@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dos Extraños</title>
+<meta name="claude:search" content="Página de chat aleatorio al estilo Omegle, disponible en seis idiomas con detección automática, paletas de colores y sonidos. Tocás Empezar, buscás a alguien, y chateás con un extraño inventado de un país al azar que responde con frases simuladas. Fondo de aurora animada en violeta y coral, con un botón Siguiente para conocer a otra persona.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f3effa;--ink:#1d1633;--soft:#5d5478;--panel:rgba(255,255,255,.72);--line:rgba(60,40,110,.14);
+  --me:#6d4bff;--me-ink:#fff;--them:#fff;--coral:#ff6b57;--mint:#16b88a;
+  --b1:#b9a4ff;--b2:#ffb3a6;--b3:#9fe8d0;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#120d24;--ink:#f4efff;--soft:#a89ec6;--panel:rgba(30,22,58,.7);--line:rgba(190,170,255,.16);
+  --them:#2a2050;--b1:#5a38e8;--b2:#d4452f;--b3:#0f8f70;
+}}
+:root[data-theme="dark"]{
+  --bg:#120d24;--ink:#f4efff;--soft:#a89ec6;--panel:rgba(30,22,58,.7);--line:rgba(190,170,255,.16);
+  --them:#2a2050;--b1:#5a38e8;--b2:#d4452f;--b3:#0f8f70;
+}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow:hidden}
+h1,h2,.display{font-family:'Bricolage Grotesque','DM Sans',system-ui,sans-serif}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+
+/* aurora */
+.aurora{position:fixed;inset:0;overflow:hidden;z-index:0}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75;animation:drift 18s ease-in-out infinite alternate}
+.blob.a{width:55vmax;height:55vmax;background:var(--b1);top:-20vmax;left:-15vmax}
+.blob.b{width:45vmax;height:45vmax;background:var(--b2);bottom:-18vmax;right:-12vmax;animation-duration:23s}
+.blob.c{width:35vmax;height:35vmax;background:var(--b3);top:35%;left:45%;animation-duration:27s;opacity:.5}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.18) rotate(30deg)}}
+
+/* floating bubbles */
+.bubbles{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.bubble{position:absolute;bottom:-60px;padding:10px 16px;border-radius:20px 20px 20px 6px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(6px);font-size:.9rem;color:var(--soft);white-space:nowrap;animation:rise linear forwards}
+.bubble.r{border-radius:20px 20px 6px 20px}
+@keyframes rise{to{transform:translateY(-115vh) rotate(var(--rot,0deg))}}
+
+.screen{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:scale(.97);transition:opacity .5s,transform .5s,visibility 0s .5s;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.screen.on{opacity:1;visibility:visible;transform:none;transition:opacity .5s,transform .5s}
+.center{margin:auto;text-align:center;padding:24px;max-width:560px}
+
+/* landing */
+.logo{font-size:clamp(3rem,13vw,6.5rem);font-weight:800;line-height:.95;letter-spacing:-.04em;margin:0 0 18px}
+.logo span{display:inline-block;animation:bob 4s ease-in-out infinite}
+.logo span:nth-child(2n){animation-delay:-2s}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-1.5deg)}}
+.tag{color:var(--soft);font-size:1.1rem;margin:0 0 34px;line-height:1.5}
+.cta{position:relative;background:var(--me);color:#fff;font-weight:500;font-size:1.25rem;padding:18px 54px;border-radius:999px;box-shadow:0 12px 40px -8px var(--me);transition:transform .2s}
+.cta::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--me);animation:ping 2.2s ease-out infinite}
+.cta:hover{transform:translateY(-3px) scale(1.04)}
+.cta:active{transform:scale(.97)}
+@keyframes ping{to{transform:scale(1.35);opacity:0}}
+.online{margin-top:30px;color:var(--soft);font-size:.95rem;display:inline-flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mint);flex:none;animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,184,138,.6)}100%{box-shadow:0 0 0 10px rgba(22,184,138,0)}}
+
+/* searching */
+.radar{position:relative;width:140px;height:140px;margin:0 auto 34px}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--me);opacity:0;animation:wave 2.4s ease-out infinite}
+.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
+.radar b{position:absolute;inset:52px;border-radius:50%;background:var(--coral);box-shadow:0 0 30px var(--coral)}
+@keyframes wave{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.3);opacity:0}}
+.center h2{font-size:clamp(1.8rem,6vw,2.6rem);margin:0 0 10px;letter-spacing:-.02em}
+.center p{color:var(--soft);margin:0 0 26px;line-height:1.5}
+.ghost{background:var(--panel);border:1px solid var(--line);padding:10px 22px;border-radius:999px;font-size:.95rem;backdrop-filter:blur(8px)}
+.ghost:hover{background:var(--me);color:#fff}
+
+/* chat */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:14px 18px;background:var(--panel);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .brand{font-size:1.3rem;font-weight:800;letter-spacing:-.02em}
+.rt{justify-self:end;display:flex;gap:8px;align-items:center}.top .next{background:var(--coral);color:#fff;font-weight:500;padding:10px 22px;border-radius:999px;transition:transform .15s}
+.top .next:hover{transform:scale(1.06)}
+.clock{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:.95rem}
+.info{text-align:center;padding:14px 16px 6px}
+.notice{display:inline-flex;align-items:center;gap:8px;font-size:.95rem}
+.country{margin-top:6px;color:var(--soft);font-size:.95rem}
+.country strong{color:var(--ink);font-weight:500}
+.msgs{flex:1;overflow-y:auto;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px;max-width:760px;width:100%;margin:0 auto}
+.m{max-width:78%;padding:10px 15px;border-radius:20px;line-height:1.4;word-wrap:break-word;animation:pop .3s cubic-bezier(.2,1.4,.4,1);position:relative}
+.m small{display:block;font-size:.68rem;opacity:.6;margin-top:3px}
+.m.me{align-self:flex-end;background:var(--me);color:var(--me-ink);border-bottom-right-radius:6px}
+.m.them{align-self:flex-start;background:var(--them);border:1px solid var(--line);border-bottom-left-radius:6px}
+.m.sys{align-self:center;background:none;color:var(--soft);font-size:.85rem;padding:4px}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}}
+.typing{align-self:flex-start;display:none;gap:5px;padding:14px 16px;background:var(--them);border:1px solid var(--line);border-radius:20px 20px 20px 6px}
+.typing.on{display:flex}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--soft);animation:tb 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tb{40%{transform:translateY(-6px)}}
+.bar{display:flex;gap:10px;padding:12px 16px 16px;max-width:760px;width:100%;margin:0 auto}
+.bar textarea{flex:1;resize:none;height:50px;padding:14px 18px;border-radius:26px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;backdrop-filter:blur(10px)}
+.bar textarea::placeholder{color:var(--soft)}
+.bar button{background:var(--me);color:#fff;font-weight:500;padding:0 26px;border-radius:26px;transition:transform .15s,opacity .2s}
+.bar button:hover{transform:scale(1.05)}
+.bar button:disabled{opacity:.45;transform:none;cursor:default}
+.hint{text-align:center;color:var(--soft);font-size:.75rem;padding-bottom:6px}
+
+
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .blob{opacity:.42}}
+:root[data-theme="dark"] .blob{opacity:.42}
+.gear{background:var(--panel);border:1px solid var(--line);width:40px;height:40px;border-radius:50%;font-size:1.15rem;backdrop-filter:blur(8px);transition:transform .2s}
+.gear:hover{transform:rotate(60deg) scale(1.08)}
+.gear.fixed{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px}
+body.inchat .gear.fixed{display:none}
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(10,5,30,.5);backdrop-filter:blur(6px);padding:20px}
+.modal[hidden]{display:none}
+.card{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:26px;padding:22px;width:min(420px,100%);max-height:90%;overflow:auto;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+.mh{display:flex;justify-content:space-between;align-items:center}
+.mh h2{margin:0;font-size:1.6rem}
+.close{background:var(--panel);border:1px solid var(--line);width:36px;height:36px;border-radius:50%}
+.lab{margin:18px 0 8px;color:var(--soft);font-size:.9rem}
+.card select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+.sws{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;transition:transform .15s}
+.sw:hover{transform:scale(1.12)}
+.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{flex:1;padding:9px 10px;border-radius:999px;background:none}
+.seg button[aria-pressed=true]{background:var(--me);color:#fff}
+.cta.small{padding:12px 30px;font-size:1.05rem;margin-top:10px}
+.gp{color:var(--soft);line-height:1.55;margin:14px 0 6px}
+.reasons{display:grid;gap:8px;margin-top:14px}
+.wide{width:100%;text-align:left;padding:13px 18px;border-radius:16px}
+.toast{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top,0px) + 72px);transform:translateX(-50%);max-width:90%;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;animation:pop .3s;text-align:center}
+.toast[hidden]{display:none}
+@media (max-width:520px){.top{padding:12px}.top .brand{font-size:1.05rem}.top .next{padding:9px 16px}.m{max-width:88%}.top .brand{font-size:.9rem}.clock{padding:6px 10px;font-size:.85rem}.gear{width:36px;height:36px}.top{grid-template-columns:1fr auto}.top .brand{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div></div>
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
+
+<button class="gear fixed" data-open>⚙</button>
+<section class="screen on" id="home">
+  <div class="center">
+    <h1 class="logo" id="logo"></h1>
+    <p class="tag" data-i="tag"></p>
+    <button class="cta" id="start" data-i="start"></button>
+    <div class="online"><span class="dot"></span><span id="onl"></span></div>
+  </div>
+</section>
+
+<section class="screen" id="search">
+  <div class="center">
+    <div class="radar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+    <h2 data-i="sTitle"></h2>
+    <p data-i="sSub"></p>
+    <button class="ghost" id="cancel" data-i="cancel"></button>
+  </div>
+</section>
+
+<section class="screen" id="chat">
+  <header class="top">
+    <div class="brand display" data-i="brand"></div>
+    <div class="clock"><span class="dot"></span><span id="time">--:--</span></div>
+    <div class="rt"><button class="gear" id="rep">⚑</button><button class="gear" data-open>⚙</button><button class="next" id="next" data-i="next"></button></div>
+  </header>
+  <div class="info">
+    <div class="notice"><span class="dot"></span><span data-i="notice"></span></div>
+    <div class="country"><span data-i="country"></span> <strong id="country"></strong></div>
+  </div>
+  <div class="msgs" id="msgs" aria-live="polite"><div class="typing" id="typing"><i></i><i></i><i></i></div></div>
+  <div class="bar">
+    <textarea id="input" data-ip="ph" maxlength="300"></textarea>
+    <button id="send" data-i="send"></button>
+  </div>
+  <div class="hint" data-i="hint"></div>
+</section>
+
+<div class="modal" id="gate" hidden><div class="card" role="dialog" aria-modal="true"><div class="mh"><h2 data-i="gateT"></h2></div><p class="gp" data-i="gate"></p><button class="cta small" id="accept" data-i="accept"></button></div></div>
+<div class="modal" id="repm" hidden><div class="card" role="dialog" aria-modal="true"><div class="mh"><h2 data-i="report"></h2><button class="close" id="repx">✕</button></div><div class="reasons" id="reasons"><button class="ghost wide" data-r="harass" data-i="r1"></button><button class="ghost wide" data-r="sexual" data-i="r2"></button><button class="ghost wide" data-r="spam" data-i="r3"></button><button class="ghost wide" data-r="minor" data-i="r4"></button><button class="ghost wide" data-r="other" data-i="r5"></button></div></div></div>
+<div class="modal" id="banm" hidden><div class="card" role="alertdialog" aria-modal="true"><div class="mh"><h2 data-i="banT"></h2></div><p class="gp" id="bantext"></p></div></div>
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mt">
+<div class="mh"><h2 id="mt" data-i="set"></h2><button class="close" id="mclose">✕</button></div>
+<div class="lab" data-i="lang"></div><select id="lang" aria-label="Language"></select>
+<div class="lab" data-i="palette"></div><div class="sws" id="sws"></div>
+<div class="lab" data-i="mode"></div><div class="seg" id="mode"><button data-m="auto" data-i="auto"></button><button data-m="light" data-i="light"></button><button data-m="dark" data-i="dark"></button></div>
+<div class="lab" data-i="sound"></div><div class="seg" id="snd"><button data-s="1" data-i="on"></button><button data-s="0" data-i="off"></button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const LANGS={es:'Español',en:'English',pt:'Português',fr:'Français',de:'Deutsch',it:'Italiano'};
+const T={
+es:{tag:'Una conversación al azar con alguien del otro lado del mundo. Sin cuentas, sin nombres.',start:'Empezar',online:'{n} personas conectadas ahora',sTitle:'Buscando a alguien',sSub:'Esto suele tardar unos segundos. Mantén esta ventana abierta.',cancel:'Cancelar',brand:'Dos Extraños',notice:'Has conectado con un extraño, di hola.',country:'Su país es:',ph:'Escribe un mensaje…',send:'Enviar',hint:'Enter para enviar · Esc para pasar al siguiente',next:'Siguiente',set:'Ajustes',lang:'Idioma',palette:'Colores',mode:'Modo',auto:'Auto',light:'Claro',dark:'Oscuro',sound:'Sonidos',on:'Activados',off:'Silencio',pal:['Violeta','Océano','Atardecer','Bosque','Chicle','Mono']},
+en:{tag:'A random conversation with someone on the other side of the world. No accounts, no names.',start:'Start',online:'{n} people online right now',sTitle:'Looking for someone',sSub:'This usually takes a few seconds. Keep this window open.',cancel:'Cancel',brand:'Two Strangers',notice:'You’ve connected with a stranger, say hi.',country:'Their country is:',ph:'Type a message…',send:'Send',hint:'Enter to send · Esc to skip to the next one',next:'Next',set:'Settings',lang:'Language',palette:'Colors',mode:'Mode',auto:'Auto',light:'Light',dark:'Dark',sound:'Sounds',on:'On',off:'Mute',pal:['Violet','Ocean','Sunset','Forest','Candy','Mono']},
+pt:{tag:'Uma conversa aleatória com alguém do outro lado do mundo. Sem contas, sem nomes.',start:'Começar',online:'{n} pessoas online agora',sTitle:'Procurando alguém',sSub:'Isso costuma levar alguns segundos. Mantenha esta janela aberta.',cancel:'Cancelar',brand:'Dois Estranhos',notice:'Você se conectou com um estranho, diga oi.',country:'O país dele(a) é:',ph:'Escreva uma mensagem…',send:'Enviar',hint:'Enter para enviar · Esc para ir ao próximo',next:'Próximo',set:'Ajustes',lang:'Idioma',palette:'Cores',mode:'Modo',auto:'Auto',light:'Claro',dark:'Escuro',sound:'Sons',on:'Ligados',off:'Mudo',pal:['Violeta','Oceano','Pôr do sol','Floresta','Chiclete','Mono']},
+fr:{tag:'Une conversation au hasard avec quelqu’un à l’autre bout du monde. Sans compte, sans nom.',start:'Commencer',online:'{n} personnes en ligne',sTitle:'Recherche de quelqu’un',sSub:'Cela prend généralement quelques secondes. Gardez cette fenêtre ouverte.',cancel:'Annuler',brand:'Deux Inconnus',notice:'Vous êtes connecté à un inconnu, dites bonjour.',country:'Son pays est :',ph:'Écrivez un message…',send:'Envoyer',hint:'Entrée pour envoyer · Échap pour passer au suivant',next:'Suivant',set:'Réglages',lang:'Langue',palette:'Couleurs',mode:'Mode',auto:'Auto',light:'Clair',dark:'Sombre',sound:'Sons',on:'Activés',off:'Muet',pal:['Violet','Océan','Crépuscule','Forêt','Bonbon','Mono']},
+de:{tag:'Ein zufälliges Gespräch mit jemandem am anderen Ende der Welt. Ohne Konto, ohne Namen.',start:'Starten',online:'{n} Personen online',sTitle:'Suche nach jemandem',sSub:'Das dauert meist nur ein paar Sekunden. Lass dieses Fenster geöffnet.',cancel:'Abbrechen',brand:'Zwei Fremde',notice:'Du bist mit einem Fremden verbunden, sag hallo.',country:'Sein Land ist:',ph:'Nachricht schreiben…',send:'Senden',hint:'Enter zum Senden · Esc für den Nächsten',next:'Weiter',set:'Einstellungen',lang:'Sprache',palette:'Farben',mode:'Modus',auto:'Auto',light:'Hell',dark:'Dunkel',sound:'Töne',on:'An',off:'Stumm',pal:['Violett','Ozean','Sonnenuntergang','Wald','Bonbon','Mono']},
+it:{tag:'Una conversazione a caso con qualcuno dall’altra parte del mondo. Senza account, senza nomi.',start:'Inizia',online:'{n} persone online ora',sTitle:'Cerco qualcuno',sSub:'Di solito ci vogliono pochi secondi. Tieni aperta questa finestra.',cancel:'Annulla',brand:'Due Sconosciuti',notice:'Sei connesso a uno sconosciuto, di’ ciao.',country:'Il suo paese è:',ph:'Scrivi un messaggio…',send:'Invia',hint:'Invio per inviare · Esc per passare al prossimo',next:'Avanti',set:'Impostazioni',lang:'Lingua',palette:'Colori',mode:'Modo',auto:'Auto',light:'Chiaro',dark:'Scuro',sound:'Suoni',on:'Attivi',off:'Muto',pal:['Viola','Oceano','Tramonto','Foresta','Caramella','Mono']}
+};
+function detect(){const s=store.get('lang');if(LANGS[s])return s;for(const l of(navigator.languages||[navigator.language||'en'])){const c=String(l).slice(0,2).toLowerCase();if(LANGS[c])return c}return 'en'}
+let lang=detect(),tickT,soundOn=store.get('sound')!=='0';
+const tr=k=>(T[lang]||T.en)[k];
+/* sonidos sintetizados */
+let ac=null;
+function tone(f,d,type,v,at){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}}if(ac.state==='suspended')ac.resume();const t=ac.currentTime+(at||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.12,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}
+const SFX={click:()=>tone(520,.07,'triangle',.08),send:()=>{tone(620,.08,'sine',.12);tone(880,.1,'sine',.1,.06)},recv:()=>{tone(740,.1,'triangle',.12);tone(520,.16,'triangle',.1,.08)},found:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.28,'sine',.12,i*.09)),next:()=>{tone(700,.1,'sawtooth',.05);tone(420,.16,'sawtooth',.05,.07)},tick:()=>tone(300,.06,'sine',.05)};
+const sfx=n=>{if(soundOn&&SFX[n])SFX[n]()};
+const screens={home:$('home'),search:$('search'),chat:$('chat')};
+function show(n){for(const k in screens)screens[k].classList.toggle('on',k===n);document.body.classList.toggle('inchat',n==='chat');if(n!=='search')clearInterval(tickT)}
+
+/* fondo: burbujas flotantes */
+const frases=['hola, ¿de dónde sos?','jaja no puede ser','¿qué música escuchás?','hello!','buenas noches','¿y vos qué hacés?','oi, tudo bem?','me encantó hablar','bonjour 👋','¿tenés mascotas?'];
+function burbuja(){
+  if(document.hidden||!$('home').classList.contains('on'))return;
+  const b=document.createElement('div');
+  b.className='bubble'+(Math.random()>.5?' r':'');
+  b.textContent=pick((BOT[lang]||BOT.en).bub);
+  b.style.left=Math.random()*85+'%';
+  b.style.setProperty('--rot',(Math.random()*10-5)+'deg');
+  b.style.animationDuration=(12+Math.random()*10)+'s';
+  $('bubbles').appendChild(b);
+  setTimeout(()=>b.remove(),24000);
+}
+setInterval(burbuja,1600);for(let i=0;i<4;i++)setTimeout(burbuja,i*300);
+
+/* contador de conectados */
+let n=0;
+function renderOnline(){$('onl').textContent=tr('online').replace('{n}',n.toLocaleString(lang))}
+function setCount(){n+=(Math.random()*40-20)|0;renderOnline()}
+renderOnline();
+
+/* reloj AM/PM */
+function tick(){
+  const d=new Date();let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;
+  $('time').textContent=h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap;
+}
+tick();setInterval(tick,5000);
+
+/* países */
+const codes='AR MX ES CO CL PE UY BR VE EC BO PY US CA GB IE FR DE IT PT NL BE CH AT SE NO DK FI PL CZ GR TR RU UA RO HU JP KR CN IN ID TH VN PH MY SG AU NZ ZA NG KE EG MA DZ GH SA AE IL IR PK BD NP LK IS HR RS CU DO CR PA GT HN SV NI JM'.split(' ');
+const cname=c=>{try{return new Intl.DisplayNames([lang],{type:'region'}).of(c)}catch(e){return c}};
+const flag=c=>String.fromCodePoint(...[...c].map(x=>0x1F1A5+x.charCodeAt(0)));
+let current=null;
+function randomCountry(){
+  let c;do{c=codes[Math.random()*codes.length|0]}while(current&&c===current.code);
+  return{code:c};
+}
+
+/* respuestas de la "IA" simulada */
+const pick=a=>a[Math.random()*a.length|0];
+const rules=[
+  [/\b(hola|holi|buenas|hey|hello|hi|ola)\b/,['¡Hola! ¿Cómo andás?','Hey, ¡al fin alguien! 😄','Hola hola, ¿qué tal?']],
+  [/(como estas|como andas|que tal|como vas|todo bien)/,['Bien, tranqui. ¿Vos?','Todo bien por acá, algo cansado/a pero bien.','Re bien, gracias por preguntar.']],
+  [/(de donde|donde vivis|donde vives|pais|from)/,c=>['Soy de '+cname(c.code)+' '+flag(c.code)+'. ¿Y vos?','Estoy en '+cname(c.code)+', ¿vos de dónde sos?']],
+  [/(edad|anos tenes|anos tienes|how old)/,['Prefiero no decirlo 😅 ¿y vos?','Tengo más de 18, no te voy a mentir jaja.']],
+  [/(nombre|como te llamas|llamas)/,['Acá somos extraños, ¿te acordás? 😉','Mejor misterio, ¿no? Inventate un nombre para mí.']],
+  [/(musica|cancion|banda|cantante)/,['Escucho de todo, ahora mismo algo de indie. ¿Vos?','Amo la música, ¿qué estás escuchando últimamente?']],
+  [/(peli|serie|netflix|anime)/,['Estoy viendo una serie de misterio, muy buena. ¿Alguna recomendación?','Hace rato no veo una buena peli, ¿qué me recomendás?']],
+  [/(comida|comer|cenar|almorzar|hambre|pizza)/,['Ahora justo tengo hambre jaja. ¿Cuál es tu comida favorita?','Pizza siempre gana, es ley.']],
+  [/(trabajo|estudias|estudio|facultad|escuela)/,['Entre trabajo y estudio no paro. ¿Y vos?','Estoy en una etapa media rara, jaja. ¿Vos qué hacés?']],
+  [/(jaja|jeje|xd|lol|jajaja)/,['jajaja','😂 qué bueno','Me hiciste reír, en serio.']],
+  [/(gracias|thanks)/,['De nada 😊','Para eso estamos, extraño.']],
+  [/(chau|adios|bye|nos vemos)/,['¡Chau! Que andes bien 👋','Fue un gusto, cuídate.']],
+  [/\?$/,['Mmm, buena pregunta. ¿Vos qué opinás?','Qué difícil, tendría que pensarlo. ¿Y vos?','Depende del día, jaja.']]
+];
+const fallback=['Ah, mirá vos.','Contame más.','Interesante… sigue.','Jaja, totalmente.','No lo había pensado así.','¿En serio? Qué loco.','Te entiendo bastante.','Uf, a mí también me pasa.'];
+const saludos=['¿Hola? ¿Hay alguien ahí?','Hey, ¿cómo va?','Hola 👋 ¿de dónde sos?'];
+function normalizar(t){return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
+const BOT={
+es:{rules,fb:fallback,hi:saludos,bub:frases},
+en:{bub:['hi, where are you from?','haha no way','what music do you like?','good evening','what are you up to?','nice talking to you'],hi:['Hello? Anyone there?','Hey, how’s it going?','Hi 👋 where are you from?'],fb:['Oh, nice.','Tell me more.','Haha, totally.','Really? That’s wild.','I feel that.'],rules:[
+[/\b(hi|hello|hey|yo|sup)\b/,['Hey! How are you?','Hi there 😄','Hello, hello!']],
+[/(how are you|how r u|what.?s up|how.?s it going)/,['Pretty good, you?','Can’t complain. You?']],
+[/(where.*from|country)/,c=>['I’m from '+cname(c.code)+' '+flag(c.code)+'. You?']],
+[/(your name|who are you)/,['We’re strangers, remember? 😉']],
+[/thank/,['No problem 😊']],[/(bye|see you|good ?night)/,['Bye! Take care 👋']],
+[/(haha|lol|lmao)/,['hahaha','😂 same']],[/\?$/,['Good question. What do you think?','Depends on the day, honestly.']]]},
+pt:{bub:['oi, de onde você é?','kkkk nada a ver','que música você curte?','boa noite','e aí, o que você faz?','foi um prazer'],hi:['Oi? Tem alguém aí?','E aí, tudo bem?','Oi 👋 de onde você é?'],fb:['Ah, entendi.','Conta mais.','Haha, com certeza.','Sério? Que louco.'],rules:[
+[/\b(oi|ola|opa|eae|e ai)\b/,['Oi! Tudo bem?','Olá! Que bom falar com alguém 😄']],
+[/(tudo bem|como vai|como voce esta|como esta)/,['Tudo ótimo, e você?','Tranquilo por aqui. E você?']],
+[/(de onde|pais)/,c=>['Sou de '+cname(c.code)+' '+flag(c.code)+'. E você?']],
+[/obrigad/,['De nada 😊']],[/(tchau|ate mais)/,['Tchau! Se cuida 👋']],
+[/(kkk|haha|\brs\b)/,['kkkkk','😂 boa']],[/\?$/,['Boa pergunta. E você, o que acha?','Depende do dia, haha.']]]},
+fr:{bub:['salut, tu viens d’où ?','mdr non','tu écoutes quoi ?','bonsoir','tu fais quoi ?','ravi de t’avoir parlé'],hi:['Allô ? Y a quelqu’un ?','Salut, ça va ?','Coucou 👋 tu viens d’où ?'],fb:['Ah, d’accord.','Raconte-moi.','Haha, tout à fait.','Vraiment ? C’est fou.'],rules:[
+[/\b(salut|bonjour|coucou|hello|bonsoir)\b/,['Salut ! Ça va ?','Coucou 😄']],
+[/(ca va|comment vas|comment tu vas)/,['Ça va bien, et toi ?','Tranquille. Et toi ?']],
+[/(d.?ou ?(viens|es)|pays)/,c=>['Je suis de '+cname(c.code)+' '+flag(c.code)+'. Et toi ?']],
+[/merci/,['De rien 😊']],[/(au revoir|a plus|bye)/,['À plus ! Prends soin de toi 👋']],
+[/(haha|mdr|lol)/,['mdr','😂 trop bien']],[/\?$/,['Bonne question. Et toi, t’en penses quoi ?','Ça dépend des jours, haha.']]]},
+de:{bub:['hi, woher kommst du?','haha echt jetzt','welche Musik magst du?','guten Abend','was machst du so?','war schön mit dir zu reden'],hi:['Hallo? Jemand da?','Hey, wie geht’s?','Hi 👋 woher kommst du?'],fb:['Ah, verstehe.','Erzähl mehr.','Haha, total.','Echt? Verrückt.'],rules:[
+[/\b(hallo|hi|hey|moin|servus)\b/,['Hallo! Wie geht’s?','Hey 😄']],
+[/wie geht/,['Gut, und dir?','Alles entspannt. Und bei dir?']],
+[/(woher|\bland\b)/,c=>['Ich komme aus '+cname(c.code)+' '+flag(c.code)+'. Und du?']],
+[/danke/,['Gern geschehen 😊']],[/(tschuss|tschau|bis bald)/,['Tschüss! Pass auf dich auf 👋']],
+[/(haha|lol)/,['hahaha','😂 stark']],[/\?$/,['Gute Frage. Was meinst du?','Kommt auf den Tag an, haha.']]]},
+it:{bub:['ciao, di dove sei?','ahah no dai','che musica ascolti?','buonasera','che fai di bello?','è stato un piacere'],hi:['Ehi? C’è qualcuno?','Ciao, come va?','Ciao 👋 di dove sei?'],fb:['Ah, capisco.','Dimmi di più.','Haha, assolutamente.','Davvero? Pazzesco.'],rules:[
+[/\b(ciao|salve|ehi|buongiorno|buonasera)\b/,['Ciao! Come va?','Ehi 😄']],
+[/(come stai|come va|tutto bene)/,['Bene, tu?','Tranquillo. E tu?']],
+[/(di dove|da dove|paese)/,c=>['Sono di '+cname(c.code)+' '+flag(c.code)+'. E tu?']],
+[/grazie/,['Prego 😊']],[/(arrivederci|a presto|buonanotte)/,['A presto! Stammi bene 👋']],
+[/(haha|ahah|lol)/,['ahahah','😂 troppo bello']],[/\?$/,['Bella domanda. Tu che ne pensi?','Dipende dalla giornata, haha.']]]}
+};
+function responder(t){
+  const B=BOT[lang]||BOT.en,s=normalizar(t);
+  for(const [re,r] of B.rules){if(re.test(s))return typeof r==='function'?pick(r(current)):pick(r)}
+  return pick(B.fb);
+}
+
+/* chat */
+let session=0,timers=[];
+const msgs=$('msgs'),typing=$('typing'),input=$('input'),send=$('send');
+function hora(){const d=new Date();let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap}
+function addMsg(text,who){
+  const el=document.createElement('div');el.className='m '+who;
+  if(who==='sys'){el.textContent=text}
+  else{el.textContent=text;const s=document.createElement('small');s.textContent=hora();el.appendChild(s)}
+  msgs.insertBefore(el,typing);msgs.scrollTop=msgs.scrollHeight;if(who==='me')sfx('send');else if(who==='them')sfx('recv');
+}
+/* ---- conexión en tiempo real ---- */
+const MSG={
+es:{left:'El extraño se desconectó. Toca Siguiente para buscar a otra persona.',lost:'Conexión perdida. Reconectando…',unk:'Desconocido'},
+en:{left:'The stranger disconnected. Tap Next to find someone else.',lost:'Connection lost. Reconnecting…',unk:'Unknown'},
+pt:{left:'O estranho se desconectou. Toque em Próximo para procurar outra pessoa.',lost:'Conexão perdida. Reconectando…',unk:'Desconhecido'},
+fr:{left:'L’inconnu s’est déconnecté. Appuyez sur Suivant pour chercher quelqu’un d’autre.',lost:'Connexion perdue. Reconnexion…',unk:'Inconnu'},
+de:{left:'Der Fremde hat die Verbindung getrennt. Tippe auf Weiter für jemand anderen.',lost:'Verbindung verloren. Verbinde neu…',unk:'Unbekannt'},
+it:{left:'Lo sconosciuto si è disconnesso. Tocca Avanti per trovare qualcun altro.',lost:'Connessione persa. Riconnessione…',unk:'Sconosciuto'}};
+const mt=k=>(MSG[lang]||MSG.en)[k];
+const EX={
+es:{gateT:'Antes de entrar',gate:'Debes tener 18 años o más. Sé respetuoso: sin acoso, sin contenido sexual y sin spam. No compartas datos personales. Si reportas a alguien, se guardan los últimos mensajes de esa conversación para que un moderador los revise. Los usuarios pueden ser suspendidos.',accept:'Tengo 18 o más y acepto',report:'Reportar',r1:'Acoso o insultos',r2:'Contenido sexual',r3:'Spam o enlaces',r4:'Parece menor de edad',r5:'Otro motivo',banT:'Acceso suspendido',banUntil:'Tu acceso está suspendido hasta {d}.',banPerm:'Tu acceso fue suspendido de forma permanente.',banR:'Motivo:',blocked:'Mensaje bloqueado por las normas del chat.',slow:'Vas muy rápido, espera un momento.',reported:'Reporte enviado. Gracias por ayudar.'},
+en:{gateT:'Before you enter',gate:'You must be 18 or older. Be respectful: no harassment, no sexual content and no spam. Don’t share personal information. If you report someone, the last messages of that conversation are saved for a moderator to review. Users can be suspended.',accept:'I’m 18 or older and agree',report:'Report',r1:'Harassment or insults',r2:'Sexual content',r3:'Spam or links',r4:'Looks underage',r5:'Other',banT:'Access suspended',banUntil:'Your access is suspended until {d}.',banPerm:'Your access has been suspended permanently.',banR:'Reason:',blocked:'Message blocked by the chat rules.',slow:'You’re going too fast, wait a moment.',reported:'Report sent. Thanks for helping.'},
+pt:{gateT:'Antes de entrar',gate:'Você deve ter 18 anos ou mais. Seja respeitoso: sem assédio, sem conteúdo sexual e sem spam. Não compartilhe dados pessoais. Se você denunciar alguém, as últimas mensagens da conversa são salvas para um moderador revisar. Usuários podem ser suspensos.',accept:'Tenho 18 anos ou mais e aceito',report:'Denunciar',r1:'Assédio ou insultos',r2:'Conteúdo sexual',r3:'Spam ou links',r4:'Parece menor de idade',r5:'Outro motivo',banT:'Acesso suspenso',banUntil:'Seu acesso está suspenso até {d}.',banPerm:'Seu acesso foi suspenso permanentemente.',banR:'Motivo:',blocked:'Mensagem bloqueada pelas regras do chat.',slow:'Você está indo rápido demais, espere um momento.',reported:'Denúncia enviada. Obrigado por ajudar.'},
+fr:{gateT:'Avant d’entrer',gate:'Vous devez avoir 18 ans ou plus. Soyez respectueux : pas de harcèlement, pas de contenu sexuel, pas de spam. Ne partagez pas de données personnelles. Si vous signalez quelqu’un, les derniers messages de la conversation sont conservés pour examen par un modérateur. Les utilisateurs peuvent être suspendus.',accept:'J’ai 18 ans ou plus et j’accepte',report:'Signaler',r1:'Harcèlement ou insultes',r2:'Contenu sexuel',r3:'Spam ou liens',r4:'Semble mineur',r5:'Autre',banT:'Accès suspendu',banUntil:'Votre accès est suspendu jusqu’au {d}.',banPerm:'Votre accès a été suspendu définitivement.',banR:'Motif :',blocked:'Message bloqué par les règles du chat.',slow:'Vous allez trop vite, patientez un instant.',reported:'Signalement envoyé. Merci de votre aide.'},
+de:{gateT:'Bevor du eintrittst',gate:'Du musst mindestens 18 Jahre alt sein. Sei respektvoll: keine Belästigung, keine sexuellen Inhalte, kein Spam. Gib keine persönlichen Daten weiter. Wenn du jemanden meldest, werden die letzten Nachrichten dieses Gesprächs für eine Moderation gespeichert. Nutzer können gesperrt werden.',accept:'Ich bin 18 oder älter und stimme zu',report:'Melden',r1:'Belästigung oder Beleidigung',r2:'Sexuelle Inhalte',r3:'Spam oder Links',r4:'Wirkt minderjährig',r5:'Sonstiges',banT:'Zugang gesperrt',banUntil:'Dein Zugang ist bis {d} gesperrt.',banPerm:'Dein Zugang wurde dauerhaft gesperrt.',banR:'Grund:',blocked:'Nachricht wegen der Chat-Regeln blockiert.',slow:'Du bist zu schnell, warte einen Moment.',reported:'Meldung gesendet. Danke für deine Hilfe.'},
+it:{gateT:'Prima di entrare',gate:'Devi avere almeno 18 anni. Sii rispettoso: niente molestie, niente contenuti sessuali, niente spam. Non condividere dati personali. Se segnali qualcuno, gli ultimi messaggi della conversazione vengono salvati per la revisione di un moderatore. Gli utenti possono essere sospesi.',accept:'Ho 18 anni o più e accetto',report:'Segnala',r1:'Molestie o insulti',r2:'Contenuti sessuali',r3:'Spam o link',r4:'Sembra minorenne',r5:'Altro',banT:'Accesso sospeso',banUntil:'Il tuo accesso è sospeso fino al {d}.',banPerm:'Il tuo accesso è stato sospeso in modo permanente.',banR:'Motivo:',blocked:'Messaggio bloccato dalle regole della chat.',slow:'Vai troppo veloce, aspetta un momento.',reported:'Segnalazione inviata. Grazie per l’aiuto.'}};
+for(const l in EX){Object.assign(T[l],EX[l]);Object.assign(MSG[l],EX[l])}
+let toastT=null;
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,6000)}
+function onBanned(m){
+  banned=true;inChat=false;$('banm').hidden=false;
+  $('bantext').textContent=(m.until?tr('banUntil').replace('{d}',new Date(m.until).toLocaleString(lang)):tr('banPerm'))+(m.reason?' '+tr('banR')+' '+m.reason:'');
+}
+const hello=()=>wsSend({t:'hello',hint:regionHint(),adult:store.get('ok18')==='1'});
+
+const WS_URL=(location.protocol==='https:'?'wss://':'ws://')+location.host;
+let banned=false,unread=0,ws=null,inChat=false,peerGone=false,pendingSearch=false,myTyping=false,typingT=null,peerT=null;
+const wsSend=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+const regionHint=()=>{const r=((navigator.language||'').split('-')[1]||'').toUpperCase();return /^[A-Z]{2}$/.test(r)?r:''};
+function setInput(on){input.disabled=!on;send.disabled=!on}
+function connect(){
+  ws=new WebSocket(WS_URL);
+  ws.onopen=()=>{hello();if(pendingSearch){pendingSearch=false;wsSend({t:'search'})}};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}handle(m)};
+  ws.onclose=()=>{
+    if(inChat){inChat=false;setInput(false);addMsg(mt('lost'),'sys')}
+    else if(screens.search.classList.contains('on'))pendingSearch=true;
+    if(!banned)setTimeout(connect,1500);
+  };
+}
+function handle(m){
+  if(m.t==='banned')return onBanned(m);
+  if(m.t==='announce')return toast('📢 '+m.text);
+  if(m.t==='blocked'){const l=[...msgs.querySelectorAll('.m.me')].pop();if(l)l.remove();return toast(mt('blocked'))}
+  if(m.t==='slow')return toast(mt('slow'));
+  if(m.t==='reported'){toast(mt('reported'));return setTimeout(buscar,500)}
+  if(m.t==='online'){n=m.n;renderOnline()}
+  else if(m.t==='matched')startChat(m.country);
+  else if(m.t==='msg'){showTyping(false);addMsg(m.text,'them');if(document.hidden){unread++;document.title='('+unread+') '+tr('brand')}}
+  else if(m.t==='typing')showTyping(m.on);
+  else if(m.t==='left'){showTyping(false);peerGone=true;inChat=false;setInput(false);addMsg(mt('left'),'sys')}
+}
+function showTyping(on){
+  typing.classList.toggle('on',!!on);if(on)msgs.scrollTop=msgs.scrollHeight;
+  clearTimeout(peerT);if(on)peerT=setTimeout(()=>typing.classList.remove('on'),5000);
+}
+function stopTyping(){clearTimeout(typingT);if(myTyping){myTyping=false;wsSend({t:'typing',on:false})}}
+function sendMsg(){
+  const t=input.value.trim();if(!t||!inChat)return;
+  wsSend({t:'msg',text:t});addMsg(t,'me');input.value='';stopTyping();
+}
+input.addEventListener('input',()=>{
+  if(!inChat)return;
+  if(!myTyping){myTyping=true;wsSend({t:'typing',on:true})}
+  clearTimeout(typingT);typingT=setTimeout(stopTyping,2000);
+});
+send.onclick=sendMsg;
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').hidden&&$('repm').hidden&&screens.chat.classList.contains('on'))buscar()});
+function startChat(code){
+  current={code:code||null};peerGone=false;inChat=true;
+  [...msgs.querySelectorAll('.m')].forEach(x=>x.remove());
+  typing.classList.remove('on');renderCountry();setInput(true);
+  sfx('found');show('chat');input.focus({preventScroll:true});
+}
+function buscar(){
+  stopTyping();inChat=false;showTyping(false);
+  sfx('next');show('search');clearInterval(tickT);tickT=setInterval(()=>sfx('tick'),1200);
+  if(ws&&ws.readyState===1)wsSend({t:'search'});else pendingSearch=true;
+}
+$('start').onclick=()=>{if(store.get('ok18')==='1')buscar();else{$('gate').hidden=false;$('accept').focus()}};
+$('accept').onclick=()=>{store.set('ok18','1');$('gate').hidden=true;hello();buscar()};
+$('rep').onclick=()=>{if(inChat)$('repm').hidden=false};
+$('repx').onclick=()=>{$('repm').hidden=true};
+document.querySelectorAll('#reasons button').forEach(b=>b.onclick=()=>{$('repm').hidden=true;wsSend({t:'report',reason:b.dataset.r})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('repm').hidden=true;$('gate').hidden=true}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){unread=0;document.title=tr('brand')}});
+$('next').onclick=buscar;
+$('cancel').onclick=()=>{pendingSearch=false;wsSend({t:'cancel'});show('home')};
+connect();
+
+/* ajustes: idioma, colores, modo, sonido */
+const PAL={violet:['#6d4bff','#ff6b57'],ocean:['#0a7cff','#ff9f1c','#6ec8ff','#7be0d0','#a5b4ff'],sunset:['#e0457b','#ff8a3d','#ff9bb5','#ffc46b','#c79bff'],forest:['#1f9d63','#e8a33d','#8fe3b0','#d9e88a','#7ad1c9'],candy:['#c026d3','#22d3ee','#f0a3ff','#8be9f5','#ffd1e6'],mono:['#3d3d4e','#ff5a5f','#cfcfe0','#e6e6ee','#b8b8c8']};
+const R=document.documentElement;
+function renderCountry(){if(current)$('country').textContent=current.code?flag(current.code)+' '+cname(current.code):'🌐 '+mt('unk')}
+function setPal(p){
+  if(!PAL[p])p='violet';const v=PAL[p];
+  ['--me','--coral','--b1','--b2','--b3'].forEach((k,i)=>v[i]?R.style.setProperty(k,v[i]):R.style.removeProperty(k));
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));store.set('pal',p);
+}
+function setMode(m){
+  if(m==='auto')R.removeAttribute('data-theme');else R.setAttribute('data-theme',m);
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));store.set('mode',m);
+}
+function setSound(on,quiet){
+  soundOn=on;store.set('sound',on?'1':'0');
+  document.querySelectorAll('#snd button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.s==='1')===on));
+  if(on&&!quiet)sfx('found');
+}
+function apply(){
+  R.lang=lang;
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));
+  document.querySelectorAll('[data-ip]').forEach(e=>{e.placeholder=tr(e.dataset.ip);e.setAttribute('aria-label',e.placeholder)});
+  const b=tr('brand'),lg=$('logo');document.title=b;lg.setAttribute('aria-label',b);lg.textContent='';
+  b.split(' ').forEach((w,i)=>{if(i)lg.append(' ');const sp=document.createElement('span');sp.textContent=w;lg.append(sp)});
+  $('lang').value=lang;
+  document.querySelectorAll('.sw').forEach((x,i)=>{x.title=tr('pal')[i];x.setAttribute('aria-label',tr('pal')[i])});
+  document.querySelectorAll('.gear[data-open]').forEach(g=>g.setAttribute('aria-label',tr('set')));$('rep').setAttribute('aria-label',tr('report'));$('rep').title=tr('report');
+  renderOnline();renderCountry();
+}
+Object.keys(LANGS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=LANGS[k];$('lang').appendChild(o)});
+Object.keys(PAL).forEach(k=>{const x=document.createElement('button');x.className='sw';x.dataset.p=k;x.style.background='linear-gradient(135deg,'+PAL[k][0]+' 50%,'+PAL[k][1]+' 50%)';x.onclick=()=>setPal(k);$('sws').appendChild(x)});
+document.querySelectorAll('#mode button').forEach(x=>x.onclick=()=>setMode(x.dataset.m));
+document.querySelectorAll('#snd button').forEach(x=>x.onclick=()=>setSound(x.dataset.s==='1'));
+$('lang').onchange=e=>{lang=e.target.value;store.set('lang',lang);apply()};
+let opener=null;
+function openM(){opener=document.activeElement;$('modal').hidden=false;$('mclose').focus()}
+function closeM(){$('modal').hidden=true;if(opener)opener.focus()}
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=openM);
+$('mclose').onclick=closeM;
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeM()});
+document.addEventListener('click',e=>{if(e.target.closest('.gear,.ghost,.sw,.seg button,.close'))sfx('click')});
+setPal(store.get('pal')||'violet');setMode(store.get('mode')||'auto');setSound(soundOn,true);apply();
+</script>
+</body>
+</html>
